@@ -33,6 +33,11 @@ let
 in
 {
   config = lib.mkIf settings.enable {
+    # libxkbcommon searches ~/.config/xkb, which is how custom:capsnolock
+    # in kb_options below resolves.
+    xdg.configFile."xkb/symbols/capsnolock".source = ./xkb/symbols/capsnolock;
+    xdg.configFile."xkb/rules/evdev".source = ./xkb/rules/evdev;
+
     module.hyprland.luaConfig = lib.mkOrder 100 ''
       -- ══════════════════════════════════════
       -- Monitors
@@ -78,6 +83,7 @@ in
         },
         input = {
           kb_layout = "se",
+          kb_options = "custom:capsnolock",
           follow_mouse = 2,
           float_switch_override_focus = 0,
           sensitivity = 0,
