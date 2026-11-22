@@ -4,11 +4,11 @@
 # (clean/garbage collect)       Remove old nixos builds
 sudo nix-collect-garbage --delete-old
 
-# (rebuild)                     Build nixos (NixOS) or home-manager (non-NixOS)
-sh -c "if [ -f /etc/os-release ] && grep -qi nixos /etc/os-release; then sudo nixos-rebuild switch --flake <nixos-config-path>#\$(cat /etc/nixos-hostname); else home-manager switch --flake <home-configs-path>#<current-home-config>; fi"
+# (rebuild)                     Build nixos (NixOS) or home-manager (non-NixOS), staying in the running specialisation
+sh -c "if [ -f /etc/os-release ] && grep -qi nixos /etc/os-release; then spec=; cur=\$(cat /run/current-system/configuration-name 2>/dev/null); for s in /nix/var/nix/profiles/system/specialisation/*; do [ -n \"\$cur\" ] && [ \"\$(cat \$s/configuration-name 2>/dev/null)\" = \"\$cur\" ] && spec=\$(basename \$s); done; echo \"specialisation: \${spec:-none}\"; sudo nixos-rebuild switch --flake <nixos-config-path>#\$(cat /etc/nixos-hostname) \${spec:+--specialisation \$spec}; else home-manager switch --flake <home-configs-path>#<current-home-config>; fi"
 
-# (rebuild/test)                Test build nixos
-sudo nixos-rebuild test --flake <nixos-config-path>#<current-nixos-host>
+# (rebuild/test)                Test build nixos, staying in the running specialisation
+sh -c "spec=; cur=\$(cat /run/current-system/configuration-name 2>/dev/null); for s in /nix/var/nix/profiles/system/specialisation/*; do [ -n \"\$cur\" ] && [ \"\$(cat \$s/configuration-name 2>/dev/null)\" = \"\$cur\" ] && spec=\$(basename \$s); done; echo \"specialisation: \${spec:-none}\"; sudo nixos-rebuild test --flake <nixos-config-path>#<current-nixos-host> \${spec:+--specialisation \$spec}"
 
 # (edit/change)                 Edit home configuration
 nvim <nixos-config-path>/hosts/<nixos-host>/home.nix
