@@ -1,4 +1,4 @@
 ! include %S/evdev
 
 ! option = symbols
-  custom:capsnolock = +capsnolock(basic)
+  custom:capsf13 = +capsf13(basic)

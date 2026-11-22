@@ -1,0 +1,11 @@
+// Caps Lock sends F13: a plain bindable key with no lock state, so caps never
+// turns on. Sending Caps_Lock with the lock action stripped does not work:
+// Wine flips its own VK_CAPITAL toggle on every press, sees it disagree with
+// LockMask on the next key, and injects a ghost Caps Lock press to resync.
+partial modifier_keys
+xkb_symbols "basic" {
+    key <CAPS> {
+        type[Group1] = "ONE_LEVEL",
+        symbols[Group1] = [ F13 ]
+    };
+};
