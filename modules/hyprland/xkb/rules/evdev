@@ -1,4 +1,4 @@
 ! include %S/evdev
 
 ! option = symbols
-  custom:capsf13 = +capsf13(basic)
+  custom:capspause = +capspause(basic)

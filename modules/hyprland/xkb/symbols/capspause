@@ -1,0 +1,12 @@
+// Caps Lock sends Pause: a plain bindable key with no lock state, so caps
+// never turns on.
+// - Caps_Lock with the lock action stripped made Wine inject a ghost Caps
+//   Lock press on the next key (its VK_CAPITAL toggle disagreed with LockMask).
+// - F13 avoids that, but WoW cannot bind F13-F24 at all.
+partial modifier_keys
+xkb_symbols "basic" {
+    key <CAPS> {
+        type[Group1] = "ONE_LEVEL",
+        symbols[Group1] = [ Pause ]
+    };
+};

@@ -33,9 +33,9 @@ let
 in
 {
   config = lib.mkIf settings.enable {
-    # libxkbcommon searches ~/.config/xkb, which is how custom:capsf13
+    # libxkbcommon searches ~/.config/xkb, which is how custom:capspause
     # in kb_options below resolves.
-    xdg.configFile."xkb/symbols/capsf13".source = ./xkb/symbols/capsf13;
+    xdg.configFile."xkb/symbols/capspause".source = ./xkb/symbols/capspause;
     xdg.configFile."xkb/rules/evdev".source = ./xkb/rules/evdev;
 
     module.hyprland.luaConfig = lib.mkOrder 100 ''
@@ -83,7 +83,7 @@ in
         },
         input = {
           kb_layout = "se",
-          kb_options = "custom:capsf13",
+          kb_options = "custom:capspause",
           follow_mouse = 2,
           float_switch_override_focus = 0,
           sensitivity = 0,
