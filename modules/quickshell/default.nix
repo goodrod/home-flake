@@ -35,6 +35,7 @@
 
   notifFocusScripts = import ../hyprland/notif-focus-scripts.nix {inherit pkgs;};
   hyprlandScripts = import ../hyprland/scripts.nix {inherit pkgs;};
+  timer = import ../timer/package.nix {inherit pkgs;};
 
   lockCmd =
     if config.module.hyprland.lockscreen == "swaylock"
@@ -52,6 +53,9 @@
     // optionalAttrs features.taskWorkspaces.enable {
       taskStatus = "${taskScripts.taskStatusScript}";
       taskPicker = "${taskScripts.taskPicker}";
+    }
+    // optionalAttrs config.module.timer.enable {
+      timer = "${timer}/bin/timer";
     }));
 
   mergedConfigDir = pkgs.runCommand "quickshell-bar-config" {} ''

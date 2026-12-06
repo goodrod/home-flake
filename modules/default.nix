@@ -14,6 +14,7 @@
     ./personal-apps
     ./spotify
     ./steam-games-menu
+    ./timer
     ./fuzzel
     ./dunst
     ./default-home-dirs

@@ -87,6 +87,7 @@ ShellRoot {
       property string taskStatus: ""
       property string taskPicker: ""
       property string screenshot: ""
+      property string timer: ""
       property bool shiftedWorkspaces: false
     }
   }
@@ -177,6 +178,47 @@ ShellRoot {
     onTriggered: if (!taskStatusProc.running) taskStatusProc.running = true
   }
   Process { id: taskPickerProc; command: scriptsData.taskPicker ? [scriptsData.taskPicker] : [] }
+
+  // Running timers, written by the timer script (modules/timer). Polled rather
+  // than watched: the file only exists once the first timer starts, and a
+  // reload of a few bytes in tmpfs each second costs nothing. The same tick
+  // drives the countdown text.
+  property var timers: []
+  property int nowSecs: 0
+
+  FileView {
+    id: timersFile
+    path: Quickshell.env("XDG_RUNTIME_DIR") + "/timers.json"
+    blockLoading: true
+    onLoaded: {
+      try { timers = JSON.parse(text()); } catch (e) {}
+    }
+    onLoadFailed: timers = []
+  }
+  Timer {
+    interval: 1000
+    running: scriptsData.timer !== ""
+    repeat: true
+    triggeredOnStart: true
+    onTriggered: {
+      nowSecs = Math.floor(Date.now() / 1000);
+      timersFile.reload();
+    }
+  }
+  Process { id: timerMenuProc; command: scriptsData.timer ? [scriptsData.timer] : [] }
+
+  function formatSecs(s) {
+    s = Math.max(0, s);
+    const pad = (n) => String(n).padStart(2, "0");
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+  }
+
+  function timerLabel(t) {
+    if (t.kind === "stopwatch") return "󱎫 " + formatSecs(nowSecs - t.start) + " " + t.label;
+    const icon = t.kind === "alarm" ? "󰀠" : "󰔛";
+    return icon + " " + formatSecs(t.end - nowSecs) + " " + t.label;
+  }
 
   property real cpuPrevIdle: -1
   property real cpuPrevTotal: -1
@@ -499,6 +541,18 @@ ShellRoot {
           id: rightRow
           anchors.centerIn: parent
           spacing: 20
+
+          Chip {
+            visible: root.timers.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            color: root.accentColor
+            label: root.timers.map(t => root.timerLabel(t)).join("   ")
+
+            MouseArea {
+              anchors.fill: parent
+              onClicked: timerMenuProc.running = true
+            }
+          }
 
           Chip {
             visible: bar.showNetwork
