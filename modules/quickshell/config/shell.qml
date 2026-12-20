@@ -415,6 +415,10 @@ ShellRoot {
               // Middle-click force-quits it via the nixos battlenet wrapper.
               readonly property bool isBattlenet: modelData.title === "Battle.net"
               Process { id: trayKillProc; command: ["battlenet", "--kill"] }
+              Process {
+                id: trayContextProc
+                command: ["sh", Qt.resolvedUrl("./tray-context-menu.sh").toString().replace("file://", ""), modelData.id]
+              }
 
               MouseArea {
                 id: trayMouse
@@ -429,7 +433,7 @@ ShellRoot {
                       trayMenuAnchor.menu = modelData.menu;
                       trayMenuAnchor.open();
                     } else {
-                      modelData.secondaryActivate();
+                      trayContextProc.running = true;
                     }
                   } else {
                     modelData.activate();
