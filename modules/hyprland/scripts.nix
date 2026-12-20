@@ -91,34 +91,12 @@ rec {
     #!/usr/bin/env bash
     set -euo pipefail
     width="$1"
-    # Optional workspace id. colresize/fit have no target of their own, they
-    # act on whatever holds dispatch focus, so a caller wanting to resize a
-    # workspace it is not focused on would have to move focus there first.
-    # Given an id, the batch at the bottom borrows focus and hands it straight
-    # back instead, so callers never move focus themselves.
-    target_ws="''${2:-}"
 
     clients=$(hyprctl clients -j)
-    focused=$(hyprctl activewindow -j)
-    focus_addr=$(jq -r '.address // empty' <<< "$focused")
+    active=$(hyprctl activewindow -j)
+    focus_addr=$(jq -r '.address // empty' <<< "$active")
 
-    # The window the resize is measured around: the focused one, unless a
-    # different workspace was asked for.
-    active="$focused"
-    if [ -n "$target_ws" ] &&
-       [ "$(jq -r '.workspace.id // empty' <<< "$focused")" != "$target_ws" ]; then
-      # Stand in that workspace's last-focused window, so it is the one the
-      # on-screen clamp below keeps visible. Fall back to its leftmost tiled
-      # window when that address is gone, floating, or never existed.
-      last=$(hyprctl workspaces -j |
-        jq -r --argjson ws "$target_ws" '.[] | select(.id == $ws) | .lastwindow // empty')
-      active=$(jq -c --argjson ws "$target_ws" --arg last "$last" '
-        [ .[] | select(.workspace.id == $ws and .floating == false and .mapped == true) ] as $tiled
-        | (first($tiled[] | select(.address == $last)) // $tiled[0]) // empty
-      ' <<< "$clients")
-    fi
-
-    # nothing focused at all, or an empty target workspace: nothing to resize
+    # nothing focused: nothing to resize
     addr=$(jq -r '.address // empty' <<< "$active")
     [ -n "$addr" ] || exit 0
 
@@ -158,10 +136,8 @@ rec {
     # just anchor on the focused column
     [ -n "$anchor" ] || anchor="$addr"
 
-    # Focus the anchor up front rather than between the two resizes: with a
-    # target workspace the dispatches below would otherwise land on whatever
-    # else held focus. Both colresize calls cover every column in the workspace
-    # either way, so nothing is lost by reordering.
+    # Focus the anchor up front so "fit active" scrolls it to the left edge.
+    # Both colresize calls cover every column in the workspace regardless.
     batch=""
     if [ "$anchor" != "$focus_addr" ]; then
       batch="dispatch hl.dsp.focus({ window = \"address:$anchor\" }) ; "

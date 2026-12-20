@@ -9,11 +9,6 @@ let
     map (m: ''hl.bind(mainMod .. " + ${m.focusKey}", function() focusMonitor("${m.name}") end, { description = "Focus monitor ${m.name}" })'')
       (lib.filter (m: m.enable && m.focusKey != null) (lib.attrValues settings.monitors))
   );
-
-  # clampToFullWidthIfPortrait is defined by columns.nix, see its comment on
-  # why monitor focus drives it rather than a monitor.focused hook.
-  clampAfterFocus = lib.optionalString settings.features.columnTools.enable
-    "local w = hl.get_active_window()\n  clampToFullWidthIfPortrait(w and w.monitor)";
 in
 {
   config = lib.mkIf settings.enable {
@@ -69,7 +64,6 @@ in
       -- Monitor focus
       local function focusMonitor(name)
         hl.dispatch(hl.dsp.focus({ monitor = name }))
-        ${clampAfterFocus}
       end
       ${monitorFocusLines}
 
