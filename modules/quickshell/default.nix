@@ -105,6 +105,9 @@ in {
         Description = "Quickshell bar";
         After = ["graphical-session.target"];
         PartOf = ["graphical-session.target"];
+        # Quickshell doesn't notice home-manager swapping the config
+        # symlinks, so restart it whenever the config changes.
+        X-Restart-Triggers = ["${mergedConfigDir}"];
       };
       Service = {
         ExecStart = "${pkgs.quickshell}/bin/qs -c bar";
