@@ -410,13 +410,21 @@ ShellRoot {
                 }
               }
 
+              // Battle.net's tray menu is drawn by Battle.net itself (Wine
+              // forwards the click), so it dies when the app hangs.
+              // Middle-click force-quits it via the nixos battlenet wrapper.
+              readonly property bool isBattlenet: modelData.title === "Battle.net"
+              Process { id: trayKillProc; command: ["battlenet", "--kill"] }
+
               MouseArea {
                 id: trayMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: (mouse) => {
-                  if (mouse.button === Qt.RightButton) {
+                  if (mouse.button === Qt.MiddleButton) {
+                    if (trayDelegate.isBattlenet) trayKillProc.running = true;
+                  } else if (mouse.button === Qt.RightButton) {
                     if (modelData.menu) {
                       trayMenuAnchor.menu = modelData.menu;
                       trayMenuAnchor.open();
