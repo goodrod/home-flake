@@ -362,7 +362,7 @@ ShellRoot {
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         height: root.islandHeight
-        width: clockChip.implicitWidth + root.islandPadding * 2
+        width: Math.ceil(clockChip.implicitWidth) + root.islandPadding * 2
         radius: 16
         color: root.islandBg
 
@@ -386,7 +386,7 @@ ShellRoot {
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         height: root.islandHeight
-        width: trayRow.implicitWidth + root.islandPadding * 2
+        width: Math.ceil(trayRow.implicitWidth) + root.islandPadding * 2
         radius: 16
         color: root.islandBg
 
@@ -463,7 +463,7 @@ ShellRoot {
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         height: root.islandHeight
-        width: screenshotButton.width + root.islandPadding * 2
+        width: Math.ceil(screenshotButton.width) + root.islandPadding * 2
         radius: 16
         color: root.islandBg
 
@@ -630,7 +630,7 @@ ShellRoot {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         height: root.islandHeight
-        width: workspacesRow.implicitWidth + root.islandPadding * 2
+        width: Math.ceil(workspacesRow.implicitWidth) + root.islandPadding * 2
         radius: 16
         color: root.islandBg
 
@@ -678,7 +678,7 @@ ShellRoot {
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         height: root.islandHeight
-        width: tasksLabel.implicitWidth + root.islandPadding * 2
+        width: Math.ceil(tasksLabel.implicitWidth) + root.islandPadding * 2
         radius: 16
         color: tasksMouse.containsMouse ? root.chipHoverBg : root.islandBg
         Behavior on color { ColorAnimation { duration: 100 } }
@@ -702,7 +702,7 @@ ShellRoot {
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         height: root.islandHeight
-        width: rightRow.implicitWidth + root.islandPadding * 2
+        width: Math.ceil(rightRow.implicitWidth) + root.islandPadding * 2
         radius: 16
         color: root.islandBg
 
