@@ -87,6 +87,7 @@ ShellRoot {
       property string taskStatus: ""
       property string taskPicker: ""
       property string screenshot: ""
+      property string hyprctl: "hyprctl"
       property string timer: ""
       property bool shiftedWorkspaces: false
     }
@@ -132,7 +133,7 @@ ShellRoot {
 
   function focusWorkspace(id) {
     focusProc.command = [
-      "hyprctl", "dispatch",
+      scriptsData.hyprctl, "dispatch",
       `hl.dsp.focus({workspace = ${id}, on_current_monitor = true})`
     ];
     focusProc.running = true;
@@ -141,9 +142,14 @@ ShellRoot {
   Process { id: focusProc }
   Process { id: screenshotProc }
 
+  // Hyprland spawns the script so it runs in the session environment, like
+  // the mod+P keybind, not in the bar's systemd service environment.
   function takeScreenshot(mode) {
     if (screenshotProc.running) return;
-    screenshotProc.command = [scriptsData.screenshot, mode];
+    screenshotProc.command = [
+      scriptsData.hyprctl, "dispatch",
+      `hl.dsp.exec_cmd("${scriptsData.screenshot} ${mode}")`
+    ];
     screenshotProc.running = true;
   }
 

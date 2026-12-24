@@ -37,6 +37,16 @@
   hyprlandScripts = import ../hyprland/scripts.nix {inherit pkgs;};
   timer = import ../timer/package.nix {inherit pkgs;};
 
+  # The bar runs as a systemd user service, so a process it starts itself
+  # gets the service's environment, not the session's. On non-NixOS that
+  # lacks the Nix PATH and whatever the session sets up for graphics. Pin
+  # hyprctl and let Hyprland spawn graphical commands, the way a keybind does.
+  hyprlandPackage = config.wayland.windowManager.hyprland.package;
+  hyprctl =
+    if hyprlandPackage != null
+    then "${hyprlandPackage}/bin/hyprctl"
+    else "hyprctl";
+
   lockCmd =
     if config.module.hyprland.lockscreen == "swaylock"
     then "swaylock -f"
@@ -47,6 +57,7 @@
       # jump to the entry the keyboard cursor is on.
       notifJump = "${notifFocusScripts.focusLastNotifApp}";
       screenshot = "${hyprlandScripts.screenshot}";
+      inherit hyprctl;
       lockCmd = lockCmd;
       shiftedWorkspaces = features.shiftedWorkspaces.enable;
     }
