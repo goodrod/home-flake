@@ -87,6 +87,7 @@ ShellRoot {
       property string taskStatus: ""
       property string taskPicker: ""
       property string screenshot: ""
+      property string screenshotMenu: ""
       property string hyprctl: "hyprctl"
       property string timer: ""
       property bool shiftedWorkspaces: false
@@ -144,13 +145,18 @@ ShellRoot {
 
   // Hyprland spawns the script so it runs in the session environment, like
   // the mod+P keybind, not in the bar's systemd service environment.
-  function takeScreenshot(mode) {
+  function hyprExec(cmd) {
     if (screenshotProc.running) return;
-    screenshotProc.command = [
-      scriptsData.hyprctl, "dispatch",
-      `hl.dsp.exec_cmd("${scriptsData.screenshot} ${mode}")`
-    ];
+    screenshotProc.command = [scriptsData.hyprctl, "dispatch", `hl.dsp.exec_cmd("${cmd}")`];
     screenshotProc.running = true;
+  }
+
+  function takeScreenshot(mode) {
+    hyprExec(`${scriptsData.screenshot} ${mode}`);
+  }
+
+  function openScreenshotMenu() {
+    hyprExec(scriptsData.screenshotMenu);
   }
 
   SessionScreen { id: sessionScreen }
@@ -470,7 +476,7 @@ ShellRoot {
           radius: 15
           glyph: "󰹑"
           onPrimaryClicked: root.takeScreenshot("region")
-          onSecondaryClicked: root.takeScreenshot("monitor")
+          onSecondaryClicked: scriptsData.screenshotMenu !== "" ? root.openScreenshotMenu() : root.takeScreenshot("monitor")
         }
       }
 

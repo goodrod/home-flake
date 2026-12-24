@@ -189,20 +189,85 @@ rec {
     }'
   '';
 
+  # The selection happens first and the delay after it, so a delayed shot
+  # can catch a menu or hover state opened once the area is picked (slurp
+  # grabs the pointer, which would close it).
   screenshot = writeScript "screenshot.sh" ''
     #!/usr/bin/env bash
+    # usage: screenshot.sh [region|window|monitor|all] [delay-seconds] [edit|copy]
     set -euo pipefail
-    case "''${1:-region}" in
-      region) target=(-g "$(${pkgs.slurp}/bin/slurp < /dev/null)") ;;
-      monitor) target=(-g "$(${pkgs.slurp}/bin/slurp -o -r < /dev/null)") ;;
-      *) echo "usage: screenshot.sh [region|monitor]" >&2; exit 2 ;;
+    mode="''${1:-region}"
+    delay="''${2:-0}"
+    action="''${3:-edit}"
+    usage() { echo "usage: screenshot.sh [region|window|monitor|all] [delay-seconds] [edit|copy]" >&2; exit 2; }
+    case "$delay" in ""|*[!0-9]*) usage ;; esac
+    case "$action" in edit|copy) ;; *) usage ;; esac
+
+    slurp=${pkgs.slurp}/bin/slurp
+    jq=${pkgs.jq}/bin/jq
+    case "$mode" in
+      region) target=(-g "$($slurp < /dev/null)") ;;
+      monitor) target=(-g "$($slurp -o -r < /dev/null)") ;;
+      window)
+        visible=$(hyprctl monitors -j | $jq -c '[.[] | .activeWorkspace.id, (.specialWorkspace.id // empty)]')
+        boxes=$(hyprctl clients -j | $jq -r --argjson ws "$visible" '
+          .[] | select(.mapped and (.hidden | not) and (.workspace.id as $w | $ws | index($w)))
+              | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+        target=(-g "$(printf '%s\n' "$boxes" | $slurp -r)")
+        ;;
+      all) target=() ;;
+      *) usage ;;
     esac
+
+    sleep "$delay"
+
     dir="''${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
     mkdir -p "$dir"
+    if [ "$action" = copy ]; then
+      file="$dir/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
+      ${pkgs.grim}/bin/grim "''${target[@]}" "$file"
+      ${pkgs.wl-clipboard}/bin/wl-copy --type image/png < "$file"
+      if command -v notify-send >/dev/null; then
+        notify-send -i "$file" "Screenshot copied" "$file" || true
+      fi
+      exit 0
+    fi
     ${pkgs.grim}/bin/grim "''${target[@]}" - | ADW_DEBUG_COLOR_SCHEME=prefer-dark ${pkgs.satty}/bin/satty --filename - \
       --output-filename "$dir/screenshot-%Y-%m-%d_%H-%M-%S.png" \
       --copy-command ${pkgs.wl-clipboard}/bin/wl-copy \
       --initial-tool brush \
       --early-exit
+  '';
+
+  screenshotMenu = writeScript "screenshot-menu.sh" ''
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pgrep -x fuzzel >/dev/null && pkill -x fuzzel && exit 0
+    choice=$(printf '%s\n' \
+      "Region" \
+      "Region, copy only" \
+      "Window" \
+      "Window, copy only" \
+      "Monitor" \
+      "All monitors" \
+      "Region, 3s delay" \
+      "Window, 3s delay" \
+      "Monitor, 5s delay" \
+      "All monitors, 5s delay" \
+      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --placeholder "Screenshot") || exit 0
+    case "$choice" in
+      "Region") args=(region) ;;
+      "Region, copy only") args=(region 0 copy) ;;
+      "Window") args=(window) ;;
+      "Window, copy only") args=(window 0 copy) ;;
+      "Monitor") args=(monitor) ;;
+      "All monitors") args=(all) ;;
+      "Region, 3s delay") args=(region 3) ;;
+      "Window, 3s delay") args=(window 3) ;;
+      "Monitor, 5s delay") args=(monitor 5) ;;
+      "All monitors, 5s delay") args=(all 5) ;;
+      *) exit 0 ;;
+    esac
+    exec ${screenshot} "''${args[@]}"
   '';
 }

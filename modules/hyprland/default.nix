@@ -57,6 +57,11 @@ in
         default = "SHIFT + F7";
         description = "Key that, with SUPER, screenshots a whole monitor, picked with a click.";
       };
+      screenshotMenu = mkOption {
+        type = nullOr str;
+        default = "CTRL + F7";
+        description = "Key that, with SUPER, opens the screenshot options menu (window, all monitors, delay, copy only). Null leaves it unbound.";
+      };
       record = mkOption {
         type = str;
         default = "F8";
