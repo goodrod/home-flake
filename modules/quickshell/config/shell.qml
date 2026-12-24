@@ -347,6 +347,13 @@ ShellRoot {
       screen: modelData
       anchors { left: true; right: true; top: true }
       implicitHeight: 50
+
+      // Hyprland normally draws fullscreen windows over the Top layer, but an
+      // Overlay surface appearing (a notification toast) can bring the bar
+      // back above a fullscreen game. Unmap it outright while fullscreen.
+      readonly property var hyprMonitor: Hyprland.monitorFor(modelData)
+      visible: !(hyprMonitor && hyprMonitor.activeWorkspace
+                 && hyprMonitor.activeWorkspace.hasFullscreen)
       color: "transparent"
 
       // Responsive breakpoints: on narrow screens the absolutely-anchored
