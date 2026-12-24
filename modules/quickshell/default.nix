@@ -57,7 +57,6 @@
       # jump to the entry the keyboard cursor is on.
       notifJump = "${notifFocusScripts.focusLastNotifApp}";
       screenshot = "${hyprlandScripts.screenshot}";
-      screenshotMenu = "${hyprlandScripts.screenshotMenu}";
       inherit hyprctl;
       lockCmd = lockCmd;
       shiftedWorkspaces = features.shiftedWorkspaces.enable;

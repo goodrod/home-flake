@@ -87,7 +87,6 @@ ShellRoot {
       property string taskStatus: ""
       property string taskPicker: ""
       property string screenshot: ""
-      property string screenshotMenu: ""
       property string hyprctl: "hyprctl"
       property string timer: ""
       property bool shiftedWorkspaces: false
@@ -151,13 +150,13 @@ ShellRoot {
     screenshotProc.running = true;
   }
 
-  function takeScreenshot(mode) {
-    hyprExec(`${scriptsData.screenshot} ${mode}`);
+  function takeScreenshot(mode, delay = 0, edit = true) {
+    hyprExec(`${scriptsData.screenshot} ${mode} ${delay} ${edit ? "edit" : "copy"}`);
   }
 
-  function openScreenshotMenu() {
-    hyprExec(scriptsData.screenshotMenu);
-  }
+  // Right-click menu options, kept between openings.
+  property int screenshotDelay: 0
+  property bool screenshotEdit: true
 
   SessionScreen { id: sessionScreen }
 
@@ -476,7 +475,153 @@ ShellRoot {
           radius: 15
           glyph: "󰹑"
           onPrimaryClicked: root.takeScreenshot("region")
-          onSecondaryClicked: scriptsData.screenshotMenu !== "" ? root.openScreenshotMenu() : root.takeScreenshot("monitor")
+          onSecondaryClicked: screenshotMenu.shown = !screenshotMenu.shown
+        }
+      }
+
+      PopupWindow {
+        id: screenshotMenu
+        property bool shown: false
+        visible: shown
+        color: "transparent"
+        anchor.item: screenshotButton
+        anchor.edges: Edges.Bottom
+        anchor.gravity: Edges.Bottom
+        anchor.margins.top: 12
+        implicitWidth: screenshotMenuContent.implicitWidth + 16
+        implicitHeight: screenshotMenuContent.implicitHeight + 16
+
+        // Fire once the menu has finished closing, so it is not in the shot.
+        property string pendingMode: ""
+        function pick(mode) {
+          pendingMode = mode;
+          shown = false;
+          pickTimer.restart();
+        }
+        Timer {
+          id: pickTimer
+          interval: 250
+          onTriggered: root.takeScreenshot(screenshotMenu.pendingMode, root.screenshotDelay, root.screenshotEdit)
+        }
+
+        HyprlandFocusGrab {
+          windows: [screenshotMenu]
+          active: screenshotMenu.shown
+          onCleared: screenshotMenu.shown = false
+        }
+
+        Rectangle {
+          anchors.fill: parent
+          radius: 14
+          color: root.islandBg
+          border.color: root.chipBg
+          border.width: 1
+          focus: screenshotMenu.shown
+          Keys.onEscapePressed: screenshotMenu.shown = false
+
+          Column {
+            id: screenshotMenuContent
+            anchors.centerIn: parent
+            spacing: 2
+
+            Repeater {
+              model: [
+                { mode: "region", label: "Region", icon: 0xF0485 },
+                { mode: "window", label: "Window", icon: 0xF05AF },
+                { mode: "monitor", label: "Monitor", icon: 0xF0379 },
+                { mode: "all", label: "All monitors", icon: 0xF037A }
+              ]
+              delegate: Rectangle {
+                width: 200
+                height: 34
+                radius: 8
+                color: modeMouse.containsMouse ? root.chipHoverBg : "transparent"
+
+                Row {
+                  anchors.left: parent.left
+                  anchors.leftMargin: 10
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: 12
+                  Text { text: String.fromCodePoint(modelData.icon); color: root.textColor; font.pixelSize: 16 }
+                  Text { text: modelData.label; color: root.textColor; font.pixelSize: 14 }
+                }
+
+                MouseArea {
+                  id: modeMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  onClicked: screenshotMenu.pick(modelData.mode)
+                }
+              }
+            }
+
+            Rectangle { width: 200; height: 1; color: root.chipBg }
+
+            Text {
+              leftPadding: 10
+              topPadding: 4
+              text: "Delay"
+              color: root.mutedTextColor
+              font.pixelSize: 12
+            }
+
+            Row {
+              leftPadding: 10
+              spacing: 6
+
+              Repeater {
+                model: [0, 3, 5, 10]
+                delegate: Rectangle {
+                  readonly property bool selected: root.screenshotDelay === modelData
+                  width: 40
+                  height: 26
+                  radius: 13
+                  color: selected ? root.accentColor : (delayMouse.containsMouse ? root.chipHoverBg : root.chipBg)
+
+                  Text {
+                    anchors.centerIn: parent
+                    text: modelData === 0 ? "Off" : modelData + "s"
+                    color: parent.selected ? root.accentTextColor : root.textColor
+                    font.pixelSize: 12
+                  }
+
+                  MouseArea {
+                    id: delayMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: root.screenshotDelay = modelData
+                  }
+                }
+              }
+            }
+
+            Rectangle {
+              width: 200
+              height: 34
+              radius: 8
+              color: editMouse.containsMouse ? root.chipHoverBg : "transparent"
+
+              Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+                Text {
+                  text: String.fromCodePoint(root.screenshotEdit ? 0xF0132 : 0xF0131)
+                  color: root.screenshotEdit ? root.accentColor : root.textColor
+                  font.pixelSize: 16
+                }
+                Text { text: "Open editor"; color: root.textColor; font.pixelSize: 14 }
+              }
+
+              MouseArea {
+                id: editMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: root.screenshotEdit = !root.screenshotEdit
+              }
+            }
+          }
         }
       }
 
